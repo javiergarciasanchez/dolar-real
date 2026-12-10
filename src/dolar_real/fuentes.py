@@ -15,7 +15,7 @@ import time
 import pandas as pd
 import requests
 
-UA = {"User-Agent": "Mozilla/5.0 (dolar-real; jgsanchez@iae.edu.ar)"}
+UA = {"User-Agent": "Mozilla/5.0 (dolar-real; +https://github.com/javiergarciasanchez/dolar-real)"}
 TIMEOUT = 90
 
 
