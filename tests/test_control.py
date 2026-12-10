@@ -33,3 +33,32 @@ def test_esperado_sin_calendario():
     assert esperado(None, datetime(2026, 12, 10, tzinfo=ARG))[0] == pd.Timestamp("2026-10-01")
     assert esperado(None, datetime(2026, 12, 20, tzinfo=ARG))[0] == pd.Timestamp("2026-11-01")
     assert esperado(None, datetime(2027, 1, 3, tzinfo=ARG))[0] == pd.Timestamp("2026-11-01")
+
+
+def _simular(monkeypatch, ahora, base):
+    import dolar_real.control as C
+
+    class Reloj(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return ahora
+    monkeypatch.setattr(C, "datetime", Reloj)
+    monkeypatch.setattr(C, "calendario", lambda: leer_calendario(HTML))
+    monkeypatch.setattr(C, "mes_base_publicado", lambda: pd.Timestamp(base))
+    return C.main
+
+
+def test_antes_decide_actualizar(monkeypatch, tmp_path):
+    salida = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(salida))
+    main = _simular(monkeypatch, datetime(2026, 12, 15, 20, tzinfo=ARG), "2026-10-01")   # martes
+    assert main(["antes"]) == 0 and "correr=1" in salida.read_text()
+    salida.write_text("")
+    main = _simular(monkeypatch, datetime(2026, 12, 16, 20, tzinfo=ARG), "2026-11-01")   # al día
+    assert main(["antes"]) == 0 and "correr=0" in salida.read_text()
+
+
+def test_despues_avisa_si_se_atrasa_mas_de_5_dias(monkeypatch):
+    assert _simular(monkeypatch, datetime(2026, 12, 20, 20, tzinfo=ARG), "2026-10-01")(["despues"]) == 0
+    assert _simular(monkeypatch, datetime(2026, 12, 21, 20, tzinfo=ARG), "2026-10-01")(["despues"]) == 1
+    assert _simular(monkeypatch, datetime(2026, 12, 21, 20, tzinfo=ARG), "2026-11-01")(["despues"]) == 0
