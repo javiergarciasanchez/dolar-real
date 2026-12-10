@@ -4,7 +4,7 @@ Tipo de cambio real de Argentina desde 1970, en pesos del último mes con datos.
 
 - **Página web:** `docs/index.html`, publicada con GitHub Pages.
 - **Serie para Excel:** `docs/dolar_real.csv` (la lee el Excel de clase; ver `excel/LEEME.md`).
-- **Actualización:** GitHub Actions corre el día 16 y 20 de cada mes (`.github/workflows/actualizar.yml`), después de que INDEC publica el IPC.
+- **Actualización:** GitHub Actions (`.github/workflows/actualizar.yml`) corre todos los días a las 20 h. `src/dolar_real/control.py` lee el calendario de difusión del INDEC y actualiza sólo si ya se publicó un IPC que falta (además, los lunes, para tomar el ITCRM atrasado y las revisiones). Si pasan más de 5 días desde la publicación sin que avance el mes base, o falla cualquier paso, la corrida termina con error y GitHub manda un mail.
 - **Fuentes:** documentadas en [FUENTES.md](FUENTES.md).
 
 ## Cálculo

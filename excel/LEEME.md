@@ -22,7 +22,7 @@ Los archivos de `data/raw/` se leen desde `raw.githubusercontent.com/javiergarci
 
 ## Uso mensual
 
-Después del día 16 (cuando corre la actualización en GitHub): **Datos > Actualizar todo**.
+Después de que el INDEC publica el IPC (entre el 10 y el 15 de cada mes; la actualización en GitHub corre esa misma noche): **Datos > Actualizar todo**.
 
 ## Conectar otro libro
 

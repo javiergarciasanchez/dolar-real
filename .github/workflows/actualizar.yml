@@ -2,13 +2,20 @@ name: Actualizar dólar real
 
 on:
   schedule:
-    # Días 16 y 20 de cada mes, 11:43 hora de Buenos Aires (14:43 UTC).
-    # INDEC publica el IPC alrededor del día 12-15; el día 20 es un reintento.
-    - cron: "43 14 16,20 * *"
-  workflow_dispatch: {}
+    # Todos los días a las 20:00 de Buenos Aires (23:00 UTC). El INDEC publica el IPC a las 16 h
+    # del día que fija su calendario; el control (dolar_real.control) decide si hay que actualizar.
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Actualizar aunque los datos estén al día"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+
+# Cualquier paso que falle hace fallar la corrida, y GitHub manda un mail al dueño del repositorio.
 
 jobs:
   actualizar:
@@ -24,21 +31,30 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt && pip install -e .
 
+      - name: ¿Hay que actualizar?
+        id: control
+        run: python -m dolar_real.control antes ${{ inputs.forzar && '--forzar' || '' }}
+
       - name: Tests
+        if: steps.control.outputs.correr == '1'
         run: pytest -q
 
       - name: Descargar fuentes y recalcular
         id: actualizar
+        if: steps.control.outputs.correr == '1'
         run: python -m dolar_real.actualizar || echo "fallo=1" >> "$GITHUB_OUTPUT"
 
       - name: Guardar cambios
+        if: steps.control.outputs.correr == '1'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data docs
-          if git diff --cached --quiet; then
-            echo "Sin cambios"
+          # Sólo se guarda si cambió la serie publicada (mes base nuevo, ITCRM, revisiones),
+          # no por el dólar del mes en curso, que cambia todos los días.
+          if git diff --quiet docs/dolar_real.csv; then
+            echo "Sin cambios en la serie publicada"
           else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data docs
             MES=$(python -c "import json;print(json.load(open('data/estado.json'))['mes_base'])")
             git commit -m "Datos actualizados: mes base $MES"
             git push
@@ -49,4 +65,14 @@ jobs:
         run: |
           cat data/estado.json
           echo "::error::Una o más fuentes fallaron. Ver data/estado.json"
+          exit 1
+
+      - name: Avisar si el mes base se atrasa
+        if: always() && steps.control.outputs.correr == '1'
+        run: python -m dolar_real.control despues
+
+      - name: Avisar si no se pudo leer el calendario del INDEC
+        if: steps.control.outputs.calendario == '0'
+        run: |
+          echo "::error::No se pudo leer el calendario del INDEC; se usó el día 15 como fecha de publicación."
           exit 1
