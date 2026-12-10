@@ -210,7 +210,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
           <dt><math><msubsup><mi>π</mi><mi>k</mi><mtext>ARG</mtext></msubsup><mo>,</mo><msubsup><mi>π</mi><mi>k</mi><mtext>USA</mtext></msubsup></math></dt><dd>Inflación mensual de Argentina (IPC) y de Estados Unidos (CPI) en el mes <i>k</i></dd>
         </dl>
       </div>
-      <p>El multilateral y el bilateral con EE.UU. son los índices del BCRA (ITCRM) reescalados para que el mes base valga el tipo de cambio oficial. El ajuste por dólar global corrige el promedio histórico según la fortaleza real del dólar en el mundo (índice amplio de la Reserva Federal) respecto de su media.</p>
+      <p>El multilateral y el bilateral con EE.UU. son los índices del BCRA (ITCRM) llevados a pesos del mes base: en el último mes que publicó el BCRA valen el oficial real de ese mes. Como el BCRA los publica con atraso, pueden terminar un mes antes que el oficial. El ajuste por dólar global corrige el promedio histórico según la fortaleza real del dólar en el mundo (índice amplio de la Reserva Federal) respecto de su media.</p>
       <p>Fuentes: BCRA (Com. A 3500, ITCRM, bandas), INDEC y datos.gob.ar (IPC empalmado según la metodología del ITCRM), BLS/FRED (CPI e índice del dólar), Ámbito (blue).</p>
     </div>
   </section>
@@ -300,7 +300,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
     document.getElementById("desvio-of").textContent = pct(r.desvios.Oficial["Promedio oficial"]);
     document.getElementById("desvio-blue").textContent = pct(r.desvios.Blue["Promedio oficial"]);
     document.getElementById("actualizado").textContent ="Datos hasta " + fmtMesLargo(base) + " · actualizado el " + new Date(D.generado).toLocaleDateString("es-AR");
-    document.getElementById("nota-grafico").textContent = "Pesos de " + fmtMesLargo(base) + " por dólar. El blue se muestra sólo en los períodos con cepo (2011–2015 y desde 2019). Las bandas son el promedio mensual del régimen vigente.";
+    document.getElementById("nota-grafico").textContent = "Pesos de " + fmtMesLargo(base) + " por dólar. El blue se muestra sólo en los períodos con cepo (2011–2015 y desde 2019). Las bandas son el promedio mensual del régimen vigente. El multilateral y el bilateral llegan hasta el último mes publicado por el BCRA.";
 
     const filas = Object.keys(r.promedios);
     const cols = Object.keys(r.desvios);

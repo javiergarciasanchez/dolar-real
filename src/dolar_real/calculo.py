@@ -85,13 +85,13 @@ def calcular(ins: Insumos, base: pd.Timestamp | None = None) -> pd.DataFrame:
     df["banda_inferior"] = df["banda_inferior_nominal"] * k
     df["banda_superior"] = df["banda_superior_nominal"] * k
 
-    # ITCRM y bilateral USA del BCRA, reescalados para que el mes base valga el TC oficial nominal
-    tc_base = df.loc[base, "tc_oficial_nominal"]
+    # ITCRM y bilateral USA del BCRA, en pesos del mes base: en su último mes con dato valen el
+    # oficial real de ese mes. Si el índice llega al mes base, ahí valen el TC oficial nominal.
+    # Los meses que el BCRA todavía no publicó quedan en blanco.
     itc = ins.itcrm.reindex(meses)
-    if base in ins.itcrm.index:
-        itc = itc / ins.itcrm.loc[base]          # renormaliza si la serie trae meses posteriores
-    df["multilateral"] = itc["itcrm_norm"] * tc_base
-    df["bilateral_usa"] = itc["itcrb_usa_norm"] * tc_base
+    for col, dest in (("itcrm_norm", "multilateral"), ("itcrb_usa_norm", "bilateral_usa")):
+        ancla = itc[col].last_valid_index()
+        df[dest] = itc[col] / itc.loc[ancla, col] * df.loc[ancla, "oficial"]
 
     # Promedios históricos (en pesos del mes base)
     df["prom_multilateral"] = df["multilateral"].mean()

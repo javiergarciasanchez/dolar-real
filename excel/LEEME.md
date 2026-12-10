@@ -42,7 +42,7 @@ Después del día 16 (cuando corre la actualización en GitHub): **Datos > Actua
 | `ipc_arg`, `cpi_usa` | Niveles de precios: IPC de Argentina encadenado (dic-2016 = 100, igual al INDEC desde 2017) y CPI-U de EE.UU. (oct-2025 interpolado). Sus variaciones son las inflaciones de las columnas anteriores |
 | `factor_inflaciones` | Π de (1+π_ARG)/(1+π_USA) de los meses posteriores hasta el mes base |
 | `oficial`, `blue`, `banda_inferior`, `banda_superior` | Valores reales, en pesos del mes base |
-| `multilateral`, `bilateral_usa` | ITCRM y bilateral EE.UU. del BCRA, escalados al TC oficial del mes base |
+| `multilateral`, `bilateral_usa` | ITCRM y bilateral EE.UU. del BCRA en pesos del mes base: en su último mes publicado valen el oficial real de ese mes. Vacíos en los meses que el BCRA todavía no publicó |
 | `prom_oficial`, `prom_blue`, `prom_multilateral` | Promedios históricos reales |
 | `brecha_twdi` | Desvío del índice real del dólar (Fed) respecto de su promedio |
 | `prom_oficial_aj_twdi`, `prom_blue_aj_twdi` | Promedios ajustados por la fortaleza global del dólar |

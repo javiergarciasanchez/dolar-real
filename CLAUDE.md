@@ -33,6 +33,7 @@ Probado contra las fuentes reales en la PC de Javier (24-oct-2026, Claude Code):
 - El workflow corre bien desde GitHub (BCRA e INDEC no bloquean); el plan B con el Programador de tareas de Windows no hizo falta.
 - "Dólar Real Mensual.xlsx" (OneDrive) conectado a GitHub: cinco consultas, todas a `docs/dolar_real.csv` o `data/raw/`; detalle en `excel/LEEME.md`. Copia previa: "Dólar Real Mensual - pre-github.xlsx". La clave vieja de FRED ya no está en el libro; las copias anteriores (Teams, alumnos, pre-github) todavía la tienen.
 - Para modificar el libro por automatización: el texto de las consultas se cambia en el XML del paquete (DataMashup) y Excel sólo se usa para refrescar, borrar consultas/hojas/conexiones y guardar, siempre esperando ~30 s después de abrir. Al borrar consultas por COM quedan conexiones huérfanas que hay que borrar aparte. Antes de reemplazar el archivo en OneDrive, comparar su hash con la copia de trabajo (Javier puede haberlo abierto y guardado).
+- Dic-2026, acordado con Javier: el ITCRM y el bilateral se anclan al oficial real de su último mes publicado (antes, al oficial nominal del mes base, que daba ~1,25% de menos cuando el BCRA publica con un mes de atraso). Los meses sin publicar quedan en blanco; el Excel los muestra vacíos y no entran en el promedio.
 
 ## Pendiente
 
