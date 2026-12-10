@@ -90,6 +90,7 @@ h1 { font-family: var(--display); font-stretch: 80%; font-weight: 800; font-size
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sw { width: 14px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
 .sw.dash { border-top-style: dashed; } .sw.dot { border-top-style: dotted; }
+.sw.bal { height: 10px; border: 0; background: linear-gradient(90deg, var(--ink-3) 50%, var(--neg) 50%); }
 .sw.band { height: 10px; border: 0; background: var(--band); outline: 1px solid var(--ink-3); outline-offset: -1px; }
 #chart { width: 100%; height: clamp(360px, 58vh, 560px); }
 .note { font-size: 13px; color: var(--ink-3); margin: 0; }
@@ -159,6 +160,12 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
         <button class="chip" id="r-bandas" data-k="bandas" aria-pressed="true"><span class="sw band"></span>Bandas</button>
         <button class="chip" id="r-eventos" data-k="eventos" aria-pressed="true">Eventos</button>
       </div>
+      <div class="group" role="group" aria-label="Balanza comercial">
+        <span class="lbl">Balanza comercial</span>
+        <button class="chip" data-b="" aria-pressed="false">No</button>
+        <button class="chip" data-b="saldo" aria-pressed="true"><span class="sw bal"></span>Saldo</button>
+        <button class="chip" data-b="flujos" aria-pressed="false"><span class="sw" style="--c:var(--ink-2)"></span><span class="sw" style="--c:var(--neg)"></span>Expo e impo</button>
+      </div>
       <div class="group" role="group" aria-label="Período">
         <span class="lbl">Desde</span>
         <button class="chip" id="p-1970" data-p="1970-01" aria-pressed="false">1970</button>
@@ -211,7 +218,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
         </dl>
       </div>
       <p>El multilateral y el bilateral con EE.UU. son los índices del BCRA (ITCRM) llevados a pesos del mes base: en el último mes que publicó el BCRA valen el oficial real de ese mes. Como el BCRA los publica con atraso, pueden terminar un mes antes que el oficial. El ajuste por dólar global corrige el promedio histórico según la fortaleza real del dólar en el mundo (índice amplio de la Reserva Federal) respecto de su media.</p>
-      <p>Fuentes: BCRA (Com. A 3500, ITCRM, bandas), INDEC y datos.gob.ar (IPC empalmado según la metodología del ITCRM), BLS/FRED (CPI e índice del dólar), Ámbito (blue).</p>
+      <p>Fuentes: BCRA (Com. A 3500, ITCRM, bandas), INDEC y datos.gob.ar (IPC empalmado según la metodología del ITCRM), BLS/FRED (CPI e índice del dólar), Ámbito (blue), INDEC (balanza comercial, Intercambio comercial argentino).</p>
     </div>
   </section>
 
@@ -275,7 +282,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
   const pct = (v) => (v > 0 ? "+" : "") + (v * 100).toLocaleString("es-AR", { maximumFractionDigits: 0 }) + "%";
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-  let D, chart, desde = "2000-01";
+  let D, modoBal = innerWidth > 640 ? "saldo" : "", chart, desde = "2000-01";
   const on = { oficial: true, blue: true, multilateral: false, bilateral_usa: false, prom: true, twdi: false, bandas: true, eventos: innerWidth > 640 };
 
   function cabecera() {
@@ -300,7 +307,8 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
     document.getElementById("desvio-of").textContent = pct(r.desvios.Oficial["Promedio oficial"]);
     document.getElementById("desvio-blue").textContent = pct(r.desvios.Blue["Promedio oficial"]);
     document.getElementById("actualizado").textContent ="Datos hasta " + fmtMesLargo(base) + " · actualizado el " + new Date(D.generado).toLocaleDateString("es-AR");
-    document.getElementById("nota-grafico").textContent = "Pesos de " + fmtMesLargo(base) + " por dólar. El blue se muestra sólo en los períodos con cepo (2011–2015 y desde 2019). Las bandas son el promedio mensual del régimen vigente. El multilateral y el bilateral llegan hasta el último mes publicado por el BCRA.";
+    document.getElementById("nota-grafico").textContent = "Pesos de " + fmtMesLargo(base) + " por dólar. El blue se muestra sólo en los períodos con cepo (2011–2015 y desde 2019). Las bandas son el promedio mensual del régimen vigente. El multilateral y el bilateral llegan hasta el último mes publicado por el BCRA." +
+      (D.series.balanza_saldo_12m ? " La balanza comercial (INDEC, desde 1990) suma los últimos 12 meses y está en dólares de " + fmtMesLargo(base) + ", ajustada por la inflación de EE.UU." : "");
 
     const filas = Object.keys(r.promedios);
     const cols = Object.keys(r.desvios);
@@ -402,13 +410,39 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
       if (on.twdi && twKey) series.push(linea(k, sl(S[twKey]), { name: "Prom. ajustado " + nombres[k].toLowerCase(), lineStyle: { width: 1.5, type: [2, 3], color: col[k] }, z: 2 }));
     }
 
+    const conBal = modoBal && S.balanza_saldo_12m;
+    const paso = i1 - i0 > 360 ? 5 : i1 - i0 > 180 ? 2 : 1;   // años entre etiquetas del eje
+    const xBase = { type: "category", data: x, boundaryGap: false, axisLine: { lineStyle: { color: rule } }, axisTick: { show: false },
+      axisLabel: { color: ink3, formatter: (v) => v.endsWith("-01") && +v.slice(0, 4) % paso === 0 ? v.slice(0, 4) : "", interval: 0, hideOverlap: true, fontSize: 12 } };
+    const neg = css("--neg");
+    const curva = (name, data, color, extra = {}) => ({ name, type: "line", xAxisIndex: 1, yAxisIndex: 1, data, smooth: 0.3,
+      showSymbol: false, connectNulls: false, lineStyle: { width: 2, color }, itemStyle: { color }, ...extra });
+    if (conBal && modoBal === "saldo") {
+      // superávit y déficit como dos áreas, para colorearlas distinto
+      const s = sl(S.balanza_saldo_12m);
+      series.push(curva("Superávit", s.map(v => v == null ? null : Math.max(v, 0)), ink3, { lineStyle: { width: 1 }, areaStyle: { opacity: .45 } }));
+      series.push(curva("Déficit", s.map(v => v == null ? null : Math.min(v, 0)), neg, { lineStyle: { width: 0 }, areaStyle: { opacity: .5 } }));
+    }
+    if (conBal && modoBal === "flujos") {
+      const fin = (color) => ({ endLabel: { show: true, formatter: "{a}", color, fontSize: 12, fontWeight: 600, distance: 6 } });
+      series.push(curva("Expo", sl(S.balanza_expo_12m), ink2, fin(ink2)));
+      series.push(curva("Impo", sl(S.balanza_impo_12m), neg, fin(neg)));
+    }
     return {
+      axisPointer: { link: [{ xAxisIndex: "all" }] },
+      grid: conBal
+        ? [{ left: 8, right: 74, top: 24, bottom: "36%", containLabel: true }, { left: 8, right: 74, top: "70%", bottom: 28, containLabel: true }]
+        : { left: 8, right: 74, top: 24, bottom: 28, containLabel: true },
+      xAxis: conBal ? [{ ...xBase, axisLabel: { show: false } }, { ...xBase, gridIndex: 1 }] : xBase,
+      yAxis: [
+        { type: "value", scale: false, splitLine: { lineStyle: { color: grid } }, axisLabel: { color: ink3, fontSize: 12, formatter: (v) => "$ " + v.toLocaleString("es-AR") } },
+        ...(conBal ? [{ type: "value", gridIndex: 1, splitNumber: 2, name: document.getElementById("chart").clientWidth < 600
+          ? (modoBal === "saldo" ? "Saldo comercial" : "Expo e impo") + ", 12 meses (US$ mil M)"
+          : (modoBal === "saldo" ? "Saldo comercial" : "Exportaciones e importaciones") + ", últimos 12 meses (US$ miles de millones de " + fmtMesLargo(D.resumen.mes_base) + ")",
+          nameLocation: "end", nameTextStyle: { color: ink3, fontSize: 11, align: "left" }, splitLine: { lineStyle: { color: grid } },
+          axisLabel: { color: ink3, fontSize: 12, formatter: (v) => "US$ " + v.toLocaleString("es-AR") } }] : []),
+      ],
       animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-      grid: { left: 8, right: 74, top: 24, bottom: 28, containLabel: true },
-      xAxis: { type: "category", data: x, boundaryGap: false,
-        axisLine: { lineStyle: { color: rule } }, axisTick: { show: false },
-        axisLabel: { color: ink3, formatter: (v) => v.endsWith("-01") ? v.slice(0, 4) : "", interval: 0, hideOverlap: true, fontSize: 12 } },
-      yAxis: { type: "value", scale: false, splitLine: { lineStyle: { color: grid } }, axisLabel: { color: ink3, fontSize: 12, formatter: (v) => "$ " + v.toLocaleString("es-AR") } },
       tooltip: {
         trigger: "axis", backgroundColor: surface, borderColor: rule, textStyle: { color: ink, fontSize: 13 },
         axisPointer: { type: "line", lineStyle: { color: ink3, width: 1 } },
@@ -416,12 +450,15 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
           const m = ps[0].axisValue, i = M.indexOf(m);
           let h = `<div style="font-weight:600;margin-bottom:4px">${fmtMesLargo(m)}</div>`;
           for (const p of ps) {
-            if (p.seriesName.startsWith("_") || p.seriesName === "Bandas" || p.value == null) continue;
+            if (p.seriesName.startsWith("_") || p.seriesName === "Bandas" || ["Superávit", "Déficit", "Expo", "Impo"].includes(p.seriesName) || p.value == null) continue;
             let nom = "";
             if (p.seriesName === "Oficial") nom = ` <span style="color:${ink3}">(nominal ${ars(S.oficial_nominal[i], 2)})</span>`;
             if (p.seriesName === "Blue") nom = ` <span style="color:${ink3}">(nominal ${ars(S.blue_nominal[i], 2)})</span>`;
             h += `<div>${p.marker}${p.seriesName}: <b>${ars(p.value)}</b>${nom}</div>`;
           }
+          const usd = (v) => "US$ " + v.toLocaleString("es-AR", { maximumFractionDigits: 1 }) + " mil M";
+          if (conBal && modoBal === "flujos" && S.balanza_expo_12m[i] != null) h += `<div style="color:${ink3}">Últimos 12 meses: expo <b style="color:${ink}">${usd(S.balanza_expo_12m[i])}</b>, impo <b style="color:${ink}">${usd(S.balanza_impo_12m[i])}</b></div>`;
+          if (conBal && modoBal === "saldo" && S.balanza_saldo_12m[i] != null) h += `<div style="color:${ink3}">Saldo comercial, últimos 12 meses: <b style="color:${ink}">US$ ${S.balanza_saldo_12m[i].toLocaleString("es-AR", { maximumFractionDigits: 1 })} mil M</b> (mes: US$ ${Math.round(S.balanza_saldo_nominal[i]).toLocaleString("es-AR")} M corrientes)</div>`;
           if (on.bandas && S.banda_superior[i] != null) h += `<div style="color:${ink3}">Bandas: ${ars(S.banda_inferior[i])} – ${ars(S.banda_superior[i])}</div>`;
           return h;
         },
@@ -431,6 +468,9 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
   }
 
   function dibujar() {
+    const el = document.getElementById("chart");
+    el.style.height = modoBal && D.series.balanza_saldo_12m ? "clamp(520px, 80vh, 760px)" : "";
+    chart.resize();
     chart.setOption(opciones(), { notMerge: true });
     if (on.eventos) chart.setOption(opciones(true));   // con los ejes ya armados, reubica las etiquetas
   }
@@ -447,6 +487,12 @@ footer { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; 
     document.getElementById("r-eventos").setAttribute("aria-pressed", on.eventos);
     document.querySelectorAll(".chip[data-k]").forEach(b => b.addEventListener("click", () => {
       const k = b.dataset.k; on[k] = !on[k]; b.setAttribute("aria-pressed", on[k]); dibujar();
+    }));
+    document.querySelectorAll(".chip[data-b]").forEach(b => b.setAttribute("aria-pressed", b.dataset.b === modoBal));
+    document.querySelectorAll(".chip[data-b]").forEach(b => b.addEventListener("click", () => {
+      modoBal = b.dataset.b;
+      document.querySelectorAll(".chip[data-b]").forEach(o => o.setAttribute("aria-pressed", o === b));
+      dibujar();
     }));
     document.querySelectorAll(".chip[data-p]").forEach(b => b.addEventListener("click", () => {
       desde = b.dataset.p;

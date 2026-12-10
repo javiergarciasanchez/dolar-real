@@ -264,3 +264,30 @@ def bandas() -> pd.DataFrame:
         return pd.DataFrame({"mes": g.index, "banda_inferior": g["inf"].values,
                              "banda_superior": g["sup"].values})
     raise ValueError(f"bandas: no encontré columnas Fecha/Inferior/Superior (hojas: {list(hojas)})")
+
+
+# ---------------------------------------------------------------- Balanza comercial (INDEC)
+URL_BALANZA = "https://www.indec.gob.ar/ftp/cuadros/economia/balanmensual.xls"
+
+
+def leer_balanza(hoja: pd.DataFrame) -> pd.DataFrame:
+    """Exportaciones, importaciones y saldo mensuales (millones de US$ corrientes) del cuadro
+    "Balanza comercial argentina" del INDEC: año en la primera columna (sólo en enero), mes en la
+    segunda y el total mensual de cada flujo debajo de su encabezado."""
+    h = _buscar_fila(hoja, "Exportaciones")
+    enc = [str(v).strip().lower() for v in hoja.iloc[h]]
+    cols = [next(i for i, v in enumerate(enc) if v.startswith(t)) for t in ("export", "import", "saldo")]
+    d = hoja.iloc[h + 1:, [0, 1, *cols]].copy()
+    d.columns = ["anio", "mes", "expo", "impo", "saldo"]
+    d["anio"] = pd.to_numeric(d["anio"].astype(str).str.extract(r"(\d{4})")[0], errors="coerce").ffill()
+    d["n"] = d["mes"].astype(str).str.strip().str.lower().str[:3].map(MESES_ES)
+    d[["expo", "impo", "saldo"]] = d[["expo", "impo", "saldo"]].apply(pd.to_numeric, errors="coerce")
+    d = d.dropna(subset=["anio", "n", "expo", "impo"])
+    mes = pd.to_datetime({"year": d["anio"].astype(int), "month": d["n"].astype(int), "day": 1})
+    return pd.DataFrame({"mes": mes.values, "expo": d["expo"].values, "impo": d["impo"].values,
+                         "saldo": d["saldo"].values})
+
+
+def balanza_indec() -> pd.DataFrame:
+    """Balanza comercial mensual desde ene-1990 (INDEC, Intercambio comercial argentino)."""
+    return leer_balanza(pd.read_excel(io.BytesIO(_get(URL_BALANZA).content), header=None))

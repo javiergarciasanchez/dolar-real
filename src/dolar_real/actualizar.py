@@ -130,6 +130,8 @@ def descargar() -> dict:
           desde=F.INICIO_RTWEXBGS)
     _paso(est, "Bandas cambiarias (BCRA)", "bandas_cambiarias_mensual.csv", "banda_superior",
           F.bandas, desde=F.DESDE_BANDAS_2026, rango=(1, 1e6), salto_max=0.2, mensual=False)
+    _paso(est, "Balanza comercial (INDEC)", "balanza_comercial_mensual.csv", "expo", F.balanza_indec,
+          rango=(1, 1e5), salto_max=1.0)
     return est
 
 

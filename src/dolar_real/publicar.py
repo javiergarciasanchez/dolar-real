@@ -30,7 +30,27 @@ SERIES_WEB = {  # columna -> clave en data.json
     "prom_blue_aj_twdi": "prom_blue_aj_twdi",
     "tc_oficial_nominal": "oficial_nominal",
     "tc_blue_nominal": "blue_nominal",
+    "balanza_saldo_12m": "balanza_saldo_12m",
+    "balanza_expo_12m": "balanza_expo_12m",
+    "balanza_impo_12m": "balanza_impo_12m",
+    "balanza_saldo_nominal": "balanza_saldo_nominal",
 }
+
+
+def _cpi_mensual(cpi: pd.Series) -> pd.Series:
+    """CPI de EE.UU. con los meses no publicados (oct-2025) interpolados, como en inflacion_usa."""
+    cpi = cpi.sort_index()
+    return cpi.reindex(pd.date_range(cpi.index.min(), cpi.index.max(), freq="MS")).interpolate()
+
+
+def balanza_real(cpi: pd.Series, base: pd.Timestamp) -> pd.DataFrame:
+    """Balanza comercial del INDEC en dólares del mes base (ajustada por el CPI de EE.UU.):
+    suma de los últimos 12 meses en miles de millones y saldo del mes en millones corrientes."""
+    b = _leer("balanza_comercial_mensual.csv").asfreq("MS")
+    real = b[["expo", "impo", "saldo"]].mul(cpi[base] / cpi.reindex(b.index), axis=0)
+    r12 = real.rolling(12).sum() / 1000
+    return pd.DataFrame({"balanza_saldo_12m": r12["saldo"], "balanza_expo_12m": r12["expo"],
+                         "balanza_impo_12m": r12["impo"], "balanza_saldo_nominal": b["saldo"]})
 
 
 def _lista(s: pd.Series):
@@ -47,6 +67,8 @@ def publicar() -> dict:
     web = df.copy()
     for c in ("blue", "tc_blue_nominal"):
         web[c] = web[c].where(hay_blue)
+    cpi = _cpi_mensual(ins.cpi_usa)
+    web = web.join(balanza_real(cpi, df.index.max()))
     DOCS.mkdir(exist_ok=True)
 
     ev = pd.read_csv(EVENTOS, parse_dates=["mes"])
@@ -64,11 +86,8 @@ def publicar() -> dict:
 
     out = df.copy()
     # Niveles de precios, para quien prefiera trabajar con índices (el cálculo usa las inflaciones).
-    # El CPI de meses no publicados (oct-2025) se interpola, como en inflacion_usa.
     out["ipc_arg"] = _leer("inflacion_argentina_mensual.csv")["ipc"].reindex(out.index)
-    cpi = ins.cpi_usa.sort_index()
-    out["cpi_usa"] = cpi.reindex(pd.date_range(cpi.index.min(), cpi.index.max(), freq="MS")) \
-        .interpolate().reindex(out.index)
+    out["cpi_usa"] = cpi.reindex(out.index)
     out.index = out.index.strftime("%Y-%m-%d")
     out.to_csv(DOCS / "dolar_real.csv", float_format="%.10g", lineterminator="\n")
     return res
