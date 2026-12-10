@@ -40,6 +40,8 @@ Después de que el INDEC publica el IPC (entre el 10 y el 15 de cada mes; la act
 | `banda_inferior_nominal`, `banda_superior_nominal` | Bandas cambiarias nominales |
 | `inflacion_arg`, `inflacion_usa` | Inflación mensual |
 | `ipc_arg`, `cpi_usa` | Niveles de precios: IPC de Argentina encadenado (dic-2016 = 100, igual al INDEC desde 2017) y CPI-U de EE.UU. (oct-2025 interpolado). Sus variaciones son las inflaciones de las columnas anteriores |
+| `balanza_expo`, `balanza_impo`, `balanza_saldo` | Balanza comercial del INDEC: exportaciones, importaciones y saldo del mes, en millones de US$ corrientes. Vacías antes de 1990 |
+| `balanza_expo_12m`, `balanza_impo_12m`, `balanza_saldo_12m` | Suma de los últimos 12 meses en miles de millones de US$ del mes base (ajustada por el CPI de EE.UU.); es lo que muestra el gráfico de la página. Desde dic-1990 |
 | `factor_inflaciones` | Π de (1+π_ARG)/(1+π_USA) de los meses posteriores hasta el mes base |
 | `oficial`, `blue`, `banda_inferior`, `banda_superior` | Valores reales, en pesos del mes base |
 | `multilateral`, `bilateral_usa` | ITCRM y bilateral EE.UU. del BCRA en pesos del mes base: en su último mes publicado valen el oficial real de ese mes. Vacíos en los meses que el BCRA todavía no publicó |
